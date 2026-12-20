@@ -1,0 +1,39 @@
+name: GitHub Daily Maintenance
+
+on:
+  schedule:
+    # 06:30 UTC daily (07:30 in Hamburg during winter, 08:30 during summer)
+    - cron: "30 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  maintenance:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run maintenance check
+        run: python bot.py
+
+      - name: Commit changed report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/daily-report.md
+
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: daily project maintenance"
+            git push
+          else
+            echo "No report changes to commit."
+          fi
